@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "glow_type": 3,
+  "enemy_color": "#e8f0ff",
+  "show_teammates": false,
+  "show_only_visible": false,
+  "max_distance_m": 0,
+  "write_interval_ms": 12,
+  "read_interval_ms": 50,
+  "hotkey_toggle": "HOME",
+  "hotkey_quit": "F10",
+  "show_health_text": true,
+  "show_bomb_carrier": true,
+  "label_font_size": 9,
+  "health_color": "#f2f2f2",
+  "bomb_color": "#ff3b3b"
+}
