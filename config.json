@@ -13,5 +13,15 @@
   "show_bomb_carrier": true,
   "label_font_size": 9,
   "health_color": "#f2f2f2",
-  "bomb_color": "#ff3b3b"
+  "bomb_color": "#ff3b3b",
+  "aimbot_enabled": true,
+  "aimbot_key": "X",
+  "aimbot_fov": 5.0,
+  "aimbot_smooth": 0.2,
+  "aimbot_max_distance_m": 60,
+  "aimbot_visible_only": true,
+  "aimbot_max_speed": 20,
+  "aimbot_deadzone_deg": 0.12,
+  "aimbot_interval_ms": 8,
+  "aimbot_prefer_close": true
 }

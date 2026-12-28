@@ -368,17 +368,18 @@ class GameReader:
             p.origin = origin
 
             # Görülme (spotted) durumu: takım arkadaşlarınca görülen oyuncular işaretlenir.
-            # m_bSpotted: herhangi bir takım üyesi görüyor; m_bSpottedByMask: hangi oyuncu
-            # (entity indeksi) gördüğünü belirten bit maskesi.
+            # m_bSpotted: herhangi bir takım üyesi görüyor (takım geneli; duvar arkasındaki
+            # düşmanı da kapsayabilir). m_bSpottedByMask: hangi takım üyesinin gördüğünü
+            # belirten bit maskesi. Bit indeksi = kontrolcü yuvası - 1 (canlı ölçüm:
+            # slot 12 iken görünen düşmanda mask 0x800 = bit 11).
             if full or want_spotted:
                 spot_state = pawn + self._f("m_entitySpottedState")
                 p.spotted = bool(proc.u8(spot_state + self._f("m_bSpotted")))
                 masked = proc.read(spot_state + self._f("m_bSpottedByMask"), 8)
                 p.spotted_by_mask = struct.unpack("<Q", masked)[0] if masked and len(masked) == 8 else 0
                 # Yerel oyuncunun bu düşmanı gördüğü (ekrandaymış gibi) bit:
-                # m_bSpottedByMask, izleyen oyuncunun kontrolcü yuvasına karşılık gelen biti tutar.
-                if 0 < local_observer_index < 64:
-                    p.seen_by_local = bool(p.spotted_by_mask & (1 << local_observer_index))
+                if 0 < local_observer_index <= 64:
+                    p.seen_by_local = bool(p.spotted_by_mask & (1 << (local_observer_index - 1)))
                 else:
                     p.seen_by_local = p.spotted
 

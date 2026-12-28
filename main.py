@@ -35,6 +35,7 @@ from cs2_offsets import load as load_offsets  # noqa: E402
 from cs2_game import GameReader  # noqa: E402
 from cs2_glow import GlowWriter, hex_to_rgb  # noqa: E402
 from cs2_labels import LabelOverlay, set_dpi_aware, find_cs2_window, client_rect_screen, world_to_screen  # noqa: E402
+from cs2_aimbot import AimBot  # noqa: E402
 
 u32 = ctypes.windll.user32
 
@@ -71,6 +72,16 @@ DEFAULT_CONFIG = {
     "label_font_size": 10,
     "health_color": "#f2f2f2",
     "bomb_color": "#ffc857",
+    # --- aimbot (salt okuma; fareyi SendInput ile oynatır) ---
+    "aimbot_enabled": True,
+    "aimbot_key": "X",              # basılı tutunca çalışır
+    "aimbot_fov": 5.0,              # derece
+    "aimbot_smooth": 0.2,           # 0..1 (küçük = daha yumuşak)
+    "aimbot_max_distance_m": 60,    # metre; 0 = sınırsız
+    "aimbot_visible_only": True,    # yalnızca ekranda görünen (spotted) düşman
+    "aimbot_max_speed": 20,         # sayaç/adım
+    "aimbot_deadzone_deg": 0.12,
+    "aimbot_interval_ms": 8,
 }
 
 
@@ -119,6 +130,7 @@ class GlowEspApp:
         self.offs = None
         self.reader: GameReader | None = None
         self.glow: GlowWriter | None = None
+        self.aimbot: AimBot | None = None
         self.labels: LabelOverlay | None = None
         self._window = 0
         self._geom = (0, 0, 0, 0)
@@ -250,6 +262,14 @@ class GlowEspApp:
             alpha=255,
         )
         self.glow.enable(False)
+        try:
+            self.aimbot = AimBot(self.proc, self.offs, self.cfg)
+        except Exception as e:
+            log(f"[aimbot] başlatılamadı: {e}")
+            self.aimbot = None
+        if self.aimbot is not None and self.cfg.get("aimbot_enabled", True):
+            log(f"[aimbot] hazır — {self.cfg.get('aimbot_key', 'X')} basılı tutunca çalışır "
+                f"(fov {self.cfg.get('aimbot_fov', 5)}°, yumuşatma {self.cfg.get('aimbot_smooth', 0.2)})")
         log("[hazır] offsetler çalışan oyundan doğrulandı")
         log(f"[durum] glow {'AÇIK' if self._enabled else 'KAPALI'} — "
             f"{self.cfg.get('hotkey_toggle', 'HOME')} ile aç/kapa, {self.cfg.get('hotkey_quit', 'F10')} ile çık")
@@ -262,6 +282,12 @@ class GlowEspApp:
         except Exception:
             pass
         self.glow = None
+        try:
+            if self.aimbot is not None:
+                self.aimbot.stop()
+        except Exception:
+            pass
+        self.aimbot = None
         try:
             if self.proc is not None:
                 self.proc.close()
@@ -322,11 +348,13 @@ class GlowEspApp:
                     self.try_connect()
                     return
 
+        aim_on = self.aimbot is not None and self.aimbot.enabled
+        aim_look = bool(self.cfg.get("aimbot_visible_only", True))
         try:
             st = self.reader.read_state(
                 full=False,
-                want_spotted=self._only_visible,
-                want_head=self._want_labels,
+                want_spotted=self._only_visible or aim_on,
+                want_head=self._want_labels or aim_on,
                 want_bomb=self._show_bomb,
             )
         except Exception as e:
@@ -335,14 +363,25 @@ class GlowEspApp:
 
         # hedef listesi (glow)
         targets = []
+        aim_targets = []
+        local_alive = False
         if st.in_game:
             for p in st.players:
-                if p.is_local or not p.alive or p.team not in (2, 3):
+                if p.is_local:
+                    local_alive = local_alive or p.alive
+                    continue
+                if not p.alive or p.team not in (2, 3):
                     continue
                 is_team = (st.local_team in (2, 3)) and (p.team == st.local_team)
+                # "Görünür" = YEREL oyuncunun gördüğü (m_bSpottedByMask'te kendi biti).
+                # p.spotted takım genelidir; takım arkadaşının gördüğü duvar arkası
+                # düşmanı da kapsadığı için aimbot'ta kullanılmaz.
+                visible = p.seen_by_local
+                if not is_team:
+                    aim_targets.append((p.head, visible, p.distance))
                 if is_team and not self._show_teammates:
                     continue
-                if self._only_visible and not (p.seen_by_local or p.spotted):
+                if self._only_visible and not visible:
                     continue
                 if self._max_dist > 0 and p.distance > self._max_dist:
                     continue
@@ -350,6 +389,10 @@ class GlowEspApp:
 
         self.glow.set_targets(targets)
         self.glow.enable(want)
+
+        # aimbot: hedefleri ve göz konumunu tazele (aimbot kendi thread'inde X basılıyken çalışır)
+        if self.aimbot is not None:
+            self.aimbot.update(aim_targets, st.local_origin, local_alive and st.in_game)
 
         # etiketler (can sayısı, C4)
         if self.labels is not None and self._update_label_window():

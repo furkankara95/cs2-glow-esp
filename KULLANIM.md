@@ -1,12 +1,14 @@
-# CS2 Glow ESP — Kullanım Kılavuzu
+# CS2 Glow ESP + Aimbot — Kullanım Kılavuzu
 
-**Sürüm:** 2.1 · **Tarih:** 26 Aralık 2026
+**Sürüm:** 2.3 · **Tarih:** 29 Aralık 2026
 **Oyun sürümü:** CS2 1.42.0.2 (build 14202, 16 Aralık 2026) ile test edildi
 
 Bu program CS2'deki oyuncuları **duvar arkasında da görünen parlak siluetler**
 olarak gösterir; ayrıca gövdesinin içine **can sayısı** ve bomba taşıyan
-oyuncuya **küçük kırmızı nokta** koyar. Oyunun kendi glow alanına renk yazar,
-motor da karakteri parlatır — bu yüzden oyun FPS'ini etkilemez.
+oyuncuya **küçük kırmızı nokta** koyar. **X** tuşu basılı tutulunca
+**salt-okuma aimbot** çalışır: görüş açısına en yakın **kendi gördüğün** (görünür)
+ve **yakın** düşmanın kafasına doğru fare yumuşakça çekilir. Duvar arkasındaki
+düşmanlar (takım arkadaşının gördüğü) hedef olmaz.
 
 ![Glow örneği](ekran-goruntusu.png)
 
@@ -20,6 +22,8 @@ motor da karakteri parlatır — bu yüzden oyun FPS'ini etkilemez.
 - **C4 taşıyan** oyuncunun göğsünde **küçük kırmızı nokta** belirir.
 - Takım arkadaşları varsayılan olarak parlamaz (istersen açabilirsin).
 - Öldüğünde / izleyici modunda da düşmanlar parlamaya devam eder.
+- **X basılıyken** nişan, görüş alanındaki en yakın düşmanın kafasına yumuşakça
+  çekilir (bırakınca eski yerinde kalır).
 
 ---
 
@@ -47,7 +51,8 @@ cs2-esp\
 ├─ cs2_offsets.py     ← offsetleri çalışan oyundan bulur
 ├─ cs2_game.py        ← oyuncu / takım / can / bomba okuma
 ├─ cs2_glow.py        ← glow alanına renk yazan arka plan iş parçacığı
-└─ cs2_labels.py      ← can sayısı + bomba noktası için hafif saydam katman
+├─ cs2_labels.py      ← can sayısı + bomba noktası için hafif saydam katman
+└─ cs2_aimbot.py      ← salt-okuma aimbot (SendInput ile fare hareketi)
 ```
 
 Kurulum adımı yok: klasörü istediğin yere kopyala, çalıştır.
@@ -68,6 +73,7 @@ Kurulum adımı yok: klasörü istediğin yere kopyala, çalıştır.
    [bağlantı] cs2.exe pid=12345
    [offset] 14/14 imza bulundu, build 14202
    [offset] şemadan 46 alan doğrulandı (build 14202)
+   [aimbot] hazır — X basılı tutunca çalışır (fov 5.0°, yumuşatma 0.2)
    [hazır] offsetler çalışan oyundan doğrulandı
    [durum] glow AÇIK — HOME ile aç/kapa, F10 ile çık
    ```
@@ -80,14 +86,15 @@ Kurulum adımı yok: klasörü istediğin yere kopyala, çalıştır.
 
 | Tuş | İşlev |
 |---|---|
+| **`X` (basılı tut)** | Aimbot'u etkinleştir — bırakınca durur |
 | **`HOME`** | Glow + etiketleri **aç / kapat** (aynı tuş: bir basış kapatır, bir basış açar) |
 | **`F10`** | Programdan çık |
 
 Yani **oyun içinde kapatma tuşu da `HOME`**'dir. `esp.log`'a `[hotkey] glow+etiket KAPALI` / `AÇIK` yazılır.
 
-İstediğin tuşu `config.json` içinden değiştirebilirsin (`hotkey_toggle`,
-`hotkey_quit`; F1–F12, INSERT, DELETE, HOME, END, PAGEUP, PAGEDOWN,
-TAB, CAPSLOCK, harf/rakam ya da `MOUSE4`/`MOUSE5`).
+İstediğin tuşu `config.json` içinden değiştirebilirsin (`aimbot_key`,
+`hotkey_toggle`, `hotkey_quit`; F1–F12, INSERT, DELETE, HOME, END, PAGEUP,
+PAGEDOWN, TAB, CAPSLOCK, harf/rakam ya da `MOUSE4`/`MOUSE5`).
 
 > Program açıkken CS2'yi kapatıp yeniden açarsan 1 saniyede kendini yeniden
 > bağlar; bir şey yapmana gerek yok.
@@ -115,6 +122,16 @@ Düzenle, programı yeniden başlat:
 | `bomb_color` | `#ff3b3b` | Bomba noktası rengi |
 | `hotkey_toggle` | `HOME` | Aç/kapa tuşu |
 | `hotkey_quit` | `F10` | Çıkış tuşu |
+| `aimbot_enabled` | `true` | Aimbot açık mı |
+| `aimbot_key` | `X` | Basılı tutunca aimbot'u çalıştıran tuş |
+| `aimbot_fov` | `5.0` | Hedef arama açısı (derece) |
+| `aimbot_smooth` | `0.2` | Yumuşatma (0..1; küçük = yavaş/insansı, büyük = hızlı) |
+| `aimbot_max_distance_m` | `60` | Mesafe sınırı (m), `0` = sınırsız |
+| `aimbot_visible_only` | `true` | Yalnızca kendi gördüğün (görünür) düşmanlara kilitlen |
+| `aimbot_prefer_close` | `true` | Yakın düşmanı tercih et (açı + mesafe birlikte) |
+| `aimbot_max_speed` | `20` | Adım başına en fazla fare sayacı |
+| `aimbot_deadzone_deg` | `0.12` | Bu açıdan yakınsa fare oynatılmaz (titremeyi önler) |
+| `aimbot_interval_ms` | `8` | Aimbot güncelleme aralığı (ms) |
 
 **Örnekler:**
 
@@ -124,6 +141,10 @@ Düzenle, programı yeniden başlat:
 
 ```json
 "show_teammates": true, "show_health_text": false
+```
+
+```json
+"aimbot_fov": 3.0, "aimbot_smooth": 0.15
 ```
 
 > JSON bozuksa program varsayılanlarla açılır ve `esp.log`'a uyarı yazar.
@@ -153,6 +174,11 @@ Düzenle, programı yeniden başlat:
    projeksiyonunun orta noktasına (gövde merkezi) çizilir. Bomba taşıyıcı,
    oyuncunun `m_hMyWeapons` listesinde `weapon_c4` (item tanım 49) aranarak
    bulunur.
+7. **Aimbot (salt okuma):** `dwViewAngles` ve hedefin kafa kemiği okunur; görünürlük `m_bSpottedByMask` (bit = kontrolcü yuvası − 1) ile belirlenir, skor = açı hatası × (1 + mesafe/40) — yani yakın + görünür + nişana yakın hedef seçilir.
+   açı farkı hesaplanır; farkın bir kısmı `SendInput(MOUSEEVENTF_MOVE)` ile
+   fareye uygulanır. Duyarlılık `dwSensitivity` işaretçisinden okunur; döngü
+   kapalı olduğu için (her adımda güncel açı yeniden okunur) katsayıdaki küçük
+   sapmalar kendiliğinden düzelir. Oyun belleğine **hiçbir şey yazılmaz**.
 
 ---
 
@@ -163,6 +189,11 @@ Düzenle, programı yeniden başlat:
 | "cs2.exe bulunamadı" / bağlanmıyor | Önce CS2'yi başlat; program 1 sn'de bir dener. |
 | Hiç parlama yok | 1) HOME'ye basıp açık olduğunu doğrula. 2) Oyunu **yönetici** olarak açtıysan programı da yönetici olarak başlat (yazma izni gerekir). 3) Haritada mı olduğuna bak. 4) `esp.log` dosyasına bak. |
 | Tuş çalışmıyor | Aynı anda tek kopya olmalı; `esp.log`'da "zaten çalışan bir kopya" yazıyorsa eski kopyayı F10 ile kapat. |
+| Aimbot hiç çekmiyor | FOV içinde **kendi gördüğün** düşman yoktur (duvar arkasındakiler sayılmaz). `aimbot_fov`'u büyüt ya da `aimbot_visible_only: false` yap (takım geneli görünürlük). |
+| Aimbot duvar arkasına kilitleniyor | `aimbot_visible_only: true` olmalı. Görünürlük artık yerel oyuncunun kendi `m_bSpottedByMask` biti (slot−1) ile belirlenir. |
+| Aimbot uzaktakini seçiyor | `aimbot_prefer_close: true` olmalı; `aimbot_max_distance_m` değerini düşür (ör. 40). |
+| Aimbot çok hızlı | `aimbot_smooth` değerini küçült (ör. 0.12) ya da `aimbot_fov`'u düşür. |
+| Aimbot çok yavaş kalıyor | `aimbot_smooth` → 0.3–0.4, `aimbot_max_speed` → 30. |
 | Oyun kapanıp açılınca yok oldu | Program yeni sürece kendisi yeniden bağlanır (pid değişince). |
 | Parlama bazen görünüp kayboluyor | `write_interval_ms` değerini `10` yap. |
 | Program bir anda kapandı | Sebep `esp.log` dosyasına yazılır. |
@@ -177,12 +208,16 @@ Düzenle, programı yeniden başlat:
 
 ## 7. Güvenlik ve dürüst notlar
 
-- Program oyuncuların kendi `CGlowProperty` alanlarına renk **yazar**; enjeksiyon,
-  DLL, sürücü, hook yoktur. Oyunun kararlılığını etkilememesi için yalnızca
-  ilgili alanlara yazılır.
-- **VAC riski:** Valve dışarıdan okuyan/yazan ESP'leri (glow dahil) genellikle
-  VAC ile tespit etmez; ama **garanti yoktur**. Faceit/ESEA gibi üçüncü parti
+- Glow için oyuncuların kendi `CGlowProperty` alanlarına renk **yazılır**;
+  enjeksiyon, DLL, sürücü, hook yoktur. Oyunun kararlılığını etkilememesi için
+  yalnızca ilgili alanlara yazılır.
+- **Aimbot oyun belleğine yazmaz:** yalnızca okur ve fareyi `SendInput` ile
+  oynatır; oyun bunu normal fare girdisi olarak görür.
+- **VAC riski:** dışarıdan okuyan/yazan ESP'ler ve fare girdisi genellikle VAC
+  ile tespit edilmez; ama **garanti yoktur**. Faceit/ESEA gibi üçüncü parti
   anti-cheat'lerde **çalıştırma**.
+- Davranışsal tespitten kaçınmak için: `X`'i sadece gerektiğinde basılı tut,
+  `aimbot_fov` 2–4°, `aimbot_smooth` 0.15–0.25, `aimbot_visible_only: true`.
 - Hile kullanmak oyun kuralına göre hesabın için risk taşıyabilir; karar senin.
 - Program `cs2.exe` ile **aynı kullanıcı oturumunda** çalışmalı; oyun yönetici
   olarak açıksa programı da yönetici çalıştır.
@@ -193,6 +228,7 @@ Düzenle, programı yeniden başlat:
 
 ```
 Başlat    : basla.bat   (ya da:  python main.py )
+Aimbot    : X (basılı tut)
 Aç / kapa : HOME            Çıkış: F10
 Ayar      : config.json     Günlük: esp.log
 ```
